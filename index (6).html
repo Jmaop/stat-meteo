@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1b1f24" />
+  <meta name="description" content="Températures mini et maxi par jour, semaine et mois." />
+  <link rel="icon" href="/stat-meteo/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/stat-meteo/icon-192.png" />
+  <title>Stat Météo</title>
+</head>
+<body>
+  <main class="chassis">
+    <header class="panel head">
+      <span class="screw tl"></span><span class="screw tr"></span>
+      <p class="model">Modèle SM-02 · mesures Open-Meteo</p>
+      <h1>Stat Météo</h1>
+      <p class="status"><span class="led" aria-hidden="true"></span>Températures et pluie</p>
+    </header>
+
+    <section class="panel controls" aria-label="Réglages">
+      <span class="screw bl"></span><span class="screw br"></span>
+      <div class="field">
+        <span class="lbl" id="lbl-lieu">Lieu</span>
+        <div class="seg" id="seg-lieu" role="group" aria-labelledby="lbl-lieu">
+          <button type="button" data-v="home" aria-pressed="true">Canéjan (33610)</button>
+          <button type="button" data-v="me" aria-pressed="false">Ma position</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="lbl" id="lbl-annees">Années</span>
+        <div class="years" role="group" aria-labelledby="lbl-annees">
+          <label>De <input id="y1" type="number" inputmode="numeric" min="1940" step="1" /></label>
+          <label>à <input id="y2" type="number" inputmode="numeric" min="1940" step="1" /></label>
+        </div>
+      </div>
+      <div class="field">
+        <span class="lbl" id="lbl-donnees">Données</span>
+        <div class="seg" id="seg-donnees" role="group" aria-labelledby="lbl-donnees">
+          <button type="button" data-v="temp" aria-pressed="true">Températures</button>
+          <button type="button" data-v="rain" aria-pressed="false">Pluie</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="lbl" id="lbl-pas">Pas</span>
+        <div class="seg" id="seg-pas" role="group" aria-labelledby="lbl-pas">
+          <button type="button" data-v="day" aria-pressed="false">Jour</button>
+          <button type="button" data-v="week" aria-pressed="false">Semaine</button>
+          <button type="button" data-v="month" aria-pressed="true">Mois</button>
+        </div>
+      </div>
+      <button type="button" id="go" class="primary go">Afficher</button>
+    </section>
+
+    <p id="statut" class="statut" role="status">&nbsp;</p>
+    <section id="resultat" class="panel resultat" hidden></section>
+  </main>
+  <div id="bandeaux" class="bandeaux" aria-live="polite"></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

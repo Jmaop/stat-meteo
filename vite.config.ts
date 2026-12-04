@@ -18,6 +18,7 @@ export default defineConfig({
         start_url: base,
         scope: base,
         display: 'standalone',
+        orientation: 'any',
         background_color: '#1b1f24',
         theme_color: '#1b1f24',
         icons: [
