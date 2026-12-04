@@ -8,8 +8,8 @@
   <link rel="icon" href="/stat-meteo/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/stat-meteo/icon-192.png" />
   <title>Stat Météo</title>
-  <script type="module" crossorigin src="/stat-meteo/assets/index-BW_HdLOK.js"></script>
-  <link rel="stylesheet" crossorigin href="/stat-meteo/assets/index-BcdB1Uys.css">
+  <script type="module" crossorigin src="/stat-meteo/assets/index-g3k4Iqj3.js"></script>
+  <link rel="stylesheet" crossorigin href="/stat-meteo/assets/index-BowUlW7D.css">
 <link rel="manifest" href="/stat-meteo/manifest.webmanifest"></head>
 <body>
   <main class="chassis">
@@ -17,7 +17,7 @@
       <span class="screw tl"></span><span class="screw tr"></span>
       <p class="model">Modèle SM-02 · mesures Open-Meteo</p>
       <h1>Stat Météo</h1>
-      <p class="status"><span class="led" aria-hidden="true"></span>Températures mini / maxi</p>
+      <p class="status"><span class="led" aria-hidden="true"></span>Températures et pluie</p>
     </header>
 
     <section class="panel controls" aria-label="Réglages">
@@ -34,6 +34,13 @@
         <div class="years" role="group" aria-labelledby="lbl-annees">
           <label>De <input id="y1" type="number" inputmode="numeric" min="1940" step="1" /></label>
           <label>à <input id="y2" type="number" inputmode="numeric" min="1940" step="1" /></label>
+        </div>
+      </div>
+      <div class="field">
+        <span class="lbl" id="lbl-donnees">Données</span>
+        <div class="seg" id="seg-donnees" role="group" aria-labelledby="lbl-donnees">
+          <button type="button" data-v="temp" aria-pressed="true">Températures</button>
+          <button type="button" data-v="rain" aria-pressed="false">Pluie</button>
         </div>
       </div>
       <div class="field">

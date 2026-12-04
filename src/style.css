@@ -58,7 +58,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--amber); out
 .chart svg { width: 100%; height: auto; display: block; background: #11151a; border: 1px solid var(--edge); border-radius: 3px; }
 .grid { stroke: #2c333b; stroke-width: 1; }
 .grid.zero { stroke: #5a6570; }
-.ax { fill: var(--muted); font: 11px ui-monospace, 'Courier New', monospace; }
+.ax { fill: var(--ink); font: 13px ui-monospace, 'Courier New', monospace; }
 .note, .vide { color: var(--muted); font-size: .85rem; line-height: 1.5; max-width: 70ch; }
 
 .scroll { overflow: auto; max-height: 28rem; border: 1px solid var(--edge); border-radius: 3px; }
@@ -77,3 +77,19 @@ thead th[rowspan] { left: 0; z-index: 2; text-align: left; }
   border-radius: 4px; padding: .75rem .9rem; box-shadow: 0 6px 20px #0008; }
 .bandeau p { margin: 0 0 .6rem; line-height: 1.4; }
 .actions { display: flex; gap: .5rem; justify-content: flex-end; }
+
+tfoot th, tfoot td { border-top: 2px solid var(--edge); font-weight: 700; color: var(--amber); }
+tfoot th { position: sticky; left: 0; background: #1d2228; text-align: left; }
+
+.val { font: 700 13px ui-monospace, 'Courier New', monospace; stroke: #11151a; stroke-width: 3px; paint-order: stroke; stroke-linejoin: round; }
+
+.rhead { display: flex; justify-content: space-between; align-items: center; gap: .75rem; flex-wrap: wrap; margin-bottom: .75rem; }
+.rhead h2 { margin: 0; }
+.plein { position: fixed; inset: 0; z-index: 100; background: var(--chassis); display: flex; flex-direction: column; gap: .5rem;
+  padding: max(.6rem, env(safe-area-inset-top)) max(.75rem, env(safe-area-inset-right)) max(.6rem, env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left)); }
+.plein-bar { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+.plein-bar .legend { margin: 0; flex: 1; }
+.hint { margin: 0; color: var(--amber); font-size: .85rem; }
+.hint[hidden] { display: none; }
+.plein-chart { position: relative; flex: 1; min-height: 0; }
+.plein-chart svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; background: #11151a; border: 1px solid var(--edge); border-radius: 3px; }

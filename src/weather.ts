@@ -1,6 +1,6 @@
 export interface Place { label: string; lat: number; lon: number }
 export type Granularity = 'day' | 'week' | 'month';
-export interface Cell { min: number | null; max: number | null }
+export interface Cell { min: number | null; max: number | null; rain: number | null }
 export interface Result {
   place: Place;
   years: number[];
@@ -17,6 +17,7 @@ interface Daily {
   time: string[];
   temperature_2m_max: (number | null)[];
   temperature_2m_min: (number | null)[];
+  precipitation_sum: (number | null)[];
 }
 
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
@@ -65,7 +66,7 @@ async function fetchDaily(place: Place, y1: number, y2: number): Promise<{ daily
   const start = `${y1}-01-01`;
   if (start > end) throw new Error('Ces années ne sont pas encore disponibles.');
 
-  const key = `sm1:${place.lat}:${place.lon}:${start}:${end}`;
+  const key = `sm2:${place.lat}:${place.lon}:${start}:${end}`;
   const hit = memo.get(key);
   if (hit) return { daily: hit, end };
   try {
@@ -80,7 +81,7 @@ async function fetchDaily(place: Place, y1: number, y2: number): Promise<{ daily
   const url =
     'https://archive-api.open-meteo.com/v1/archive' +
     `?latitude=${place.lat}&longitude=${place.lon}&start_date=${start}&end_date=${end}` +
-    '&daily=temperature_2m_max,temperature_2m_min&timezone=Europe%2FParis';
+    '&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Europe%2FParis';
   let res: Response;
   try {
     res = await fetch(url);
@@ -102,7 +103,7 @@ export async function loadResult(place: Place, y1: number, y2: number, g: Granul
   const data: Record<number, Cell[]> = {};
   for (let y = y1; y <= y2; y++) {
     years.push(y);
-    data[y] = labels.map(() => ({ min: null, max: null }));
+    data[y] = labels.map(() => ({ min: null, max: null, rain: null }));
   }
   daily.time.forEach((date, i) => {
     const y = Number(date.slice(0, 4));
@@ -113,6 +114,8 @@ export async function loadResult(place: Place, y1: number, y2: number, g: Granul
     const tmin = daily.temperature_2m_min[i];
     if (tmax != null) cell.max = cell.max === null ? tmax : Math.max(cell.max, tmax);
     if (tmin != null) cell.min = cell.min === null ? tmin : Math.min(cell.min, tmin);
+    const rain = daily.precipitation_sum?.[i];
+    if (rain != null) cell.rain = (cell.rain ?? 0) + rain;
   });
   return { place, years, labels, data, incomplete: end < `${y2}-12-31` };
 }

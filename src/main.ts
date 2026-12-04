@@ -1,7 +1,7 @@
 import './style.css';
 import { initPwa } from './pwa';
-import { CANEJAN, loadResult, validateYears, type Granularity, type Place } from './weather';
-import { renderResult } from './render';
+import { CANEJAN, loadResult, validateYears, type Granularity, type Place, type Result } from './weather';
+import { chartSvg, legendHtml, renderResult, type Metric } from './render';
 
 initPwa();
 
@@ -19,6 +19,9 @@ y1El.max = y2El.max = String(now);
 
 let place: Place = CANEJAN;
 let gran: Granularity = 'month';
+let metric: Metric = 'temp';
+let last: Result | null = null;
+let lastWidth = 0;
 
 function setStatus(text: string, error = false): void {
   statut.textContent = text;
@@ -40,7 +43,9 @@ async function run(): Promise<void> {
   goBtn.disabled = true;
   try {
     const r = await loadResult(place, y1, y2, gran);
-    renderResult(out, r, gran);
+    last = r;
+    renderResult(out, r, gran, metric);
+    lastWidth = out.clientWidth;
     setStatus(`${place.label} · ${y1}–${y2}`);
   } catch (e) {
     out.hidden = true;
@@ -62,7 +67,66 @@ function locate(): void {
       const lon = Number(pos.coords.longitude.toFixed(2));
       place = { label: `Ma position (${lat.toFixed(2)}, ${lon.toFixed(2)})`, lat, lon };
       setPressed('seg-lieu', 'me');
-      void run();
+      interface Orientation { lock?: (o: string) => Promise<void>; unlock?: () => void }
+const orientation = (): Orientation => screen.orientation as unknown as Orientation;
+let overlay: HTMLElement | null = null;
+
+function drawOverlay(): void {
+  if (!overlay || !last) return;
+  const box = overlay.querySelector<HTMLElement>('.plein-chart')!;
+  box.innerHTML = chartSvg(last, gran, metric, Math.max(280, box.clientWidth), Math.max(200, box.clientHeight));
+  overlay.querySelector<HTMLElement>('.hint')!.hidden = window.innerWidth >= window.innerHeight;
+}
+
+function closeFull(): void {
+  if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+  try { orientation().unlock?.(); } catch { /* non pris en charge */ }
+  overlay?.remove();
+  overlay = null;
+}
+
+async function openFull(): Promise<void> {
+  if (!last || overlay) return;
+  overlay = document.createElement('div');
+  overlay.className = 'plein';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-label', 'Graphique en grand');
+  overlay.innerHTML =
+    `<div class="plein-bar"><div class="legend">${legendHtml(last, metric)}</div><button type="button" class="fermer">Fermer</button></div>` +
+    '<p class="hint" hidden>Tourne ton téléphone en mode paysage pour agrandir le graphique.</p>' +
+    '<div class="plein-chart"></div>';
+  document.body.append(overlay);
+  overlay.querySelector('.fermer')!.addEventListener('click', closeFull);
+  drawOverlay();
+  // Plein écran et verrouillage en paysage : pris en charge surtout sur Android.
+  try { await overlay.requestFullscreen?.(); } catch { /* refusé ou absent */ }
+  try { await orientation().lock?.('landscape'); } catch { /* iOS : rotation manuelle */ }
+  drawOverlay();
+}
+
+out.addEventListener('click', (e) => {
+  if ((e.target as HTMLElement).closest('#agrandir')) void openFull();
+});
+document.addEventListener('fullscreenchange', () => {
+  if (overlay && !document.fullscreenElement) closeFull();
+  else drawOverlay();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && overlay) closeFull();
+});
+
+let timer = 0;
+window.addEventListener('resize', () => {
+  window.clearTimeout(timer);
+  timer = window.setTimeout(() => {
+    if (overlay) return drawOverlay();
+    if (!last || out.hidden || out.clientWidth === lastWidth) return;
+    renderResult(out, last, gran, metric);
+    lastWidth = out.clientWidth;
+  }, 200);
+});
+
+void run();
     },
     (e) => {
       place = CANEJAN;
@@ -83,16 +147,259 @@ document.querySelectorAll<HTMLButtonElement>('#seg-lieu button').forEach((b) =>
     if (b.dataset.v === 'me') return locate();
     place = CANEJAN;
     setPressed('seg-lieu', 'home');
-    void run();
+    interface Orientation { lock?: (o: string) => Promise<void>; unlock?: () => void }
+const orientation = (): Orientation => screen.orientation as unknown as Orientation;
+let overlay: HTMLElement | null = null;
+
+function drawOverlay(): void {
+  if (!overlay || !last) return;
+  const box = overlay.querySelector<HTMLElement>('.plein-chart')!;
+  box.innerHTML = chartSvg(last, gran, metric, Math.max(280, box.clientWidth), Math.max(200, box.clientHeight));
+  overlay.querySelector<HTMLElement>('.hint')!.hidden = window.innerWidth >= window.innerHeight;
+}
+
+function closeFull(): void {
+  if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+  try { orientation().unlock?.(); } catch { /* non pris en charge */ }
+  overlay?.remove();
+  overlay = null;
+}
+
+async function openFull(): Promise<void> {
+  if (!last || overlay) return;
+  overlay = document.createElement('div');
+  overlay.className = 'plein';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-label', 'Graphique en grand');
+  overlay.innerHTML =
+    `<div class="plein-bar"><div class="legend">${legendHtml(last, metric)}</div><button type="button" class="fermer">Fermer</button></div>` +
+    '<p class="hint" hidden>Tourne ton téléphone en mode paysage pour agrandir le graphique.</p>' +
+    '<div class="plein-chart"></div>';
+  document.body.append(overlay);
+  overlay.querySelector('.fermer')!.addEventListener('click', closeFull);
+  drawOverlay();
+  // Plein écran et verrouillage en paysage : pris en charge surtout sur Android.
+  try { await overlay.requestFullscreen?.(); } catch { /* refusé ou absent */ }
+  try { await orientation().lock?.('landscape'); } catch { /* iOS : rotation manuelle */ }
+  drawOverlay();
+}
+
+out.addEventListener('click', (e) => {
+  if ((e.target as HTMLElement).closest('#agrandir')) void openFull();
+});
+document.addEventListener('fullscreenchange', () => {
+  if (overlay && !document.fullscreenElement) closeFull();
+  else drawOverlay();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && overlay) closeFull();
+});
+
+let timer = 0;
+window.addEventListener('resize', () => {
+  window.clearTimeout(timer);
+  timer = window.setTimeout(() => {
+    if (overlay) return drawOverlay();
+    if (!last || out.hidden || out.clientWidth === lastWidth) return;
+    renderResult(out, last, gran, metric);
+    lastWidth = out.clientWidth;
+  }, 200);
+});
+
+void run();
   })
 );
 document.querySelectorAll<HTMLButtonElement>('#seg-pas button').forEach((b) =>
   b.addEventListener('click', () => {
     gran = b.dataset.v as Granularity;
     setPressed('seg-pas', gran);
-    void run();
+    interface Orientation { lock?: (o: string) => Promise<void>; unlock?: () => void }
+const orientation = (): Orientation => screen.orientation as unknown as Orientation;
+let overlay: HTMLElement | null = null;
+
+function drawOverlay(): void {
+  if (!overlay || !last) return;
+  const box = overlay.querySelector<HTMLElement>('.plein-chart')!;
+  box.innerHTML = chartSvg(last, gran, metric, Math.max(280, box.clientWidth), Math.max(200, box.clientHeight));
+  overlay.querySelector<HTMLElement>('.hint')!.hidden = window.innerWidth >= window.innerHeight;
+}
+
+function closeFull(): void {
+  if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+  try { orientation().unlock?.(); } catch { /* non pris en charge */ }
+  overlay?.remove();
+  overlay = null;
+}
+
+async function openFull(): Promise<void> {
+  if (!last || overlay) return;
+  overlay = document.createElement('div');
+  overlay.className = 'plein';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-label', 'Graphique en grand');
+  overlay.innerHTML =
+    `<div class="plein-bar"><div class="legend">${legendHtml(last, metric)}</div><button type="button" class="fermer">Fermer</button></div>` +
+    '<p class="hint" hidden>Tourne ton téléphone en mode paysage pour agrandir le graphique.</p>' +
+    '<div class="plein-chart"></div>';
+  document.body.append(overlay);
+  overlay.querySelector('.fermer')!.addEventListener('click', closeFull);
+  drawOverlay();
+  // Plein écran et verrouillage en paysage : pris en charge surtout sur Android.
+  try { await overlay.requestFullscreen?.(); } catch { /* refusé ou absent */ }
+  try { await orientation().lock?.('landscape'); } catch { /* iOS : rotation manuelle */ }
+  drawOverlay();
+}
+
+out.addEventListener('click', (e) => {
+  if ((e.target as HTMLElement).closest('#agrandir')) void openFull();
+});
+document.addEventListener('fullscreenchange', () => {
+  if (overlay && !document.fullscreenElement) closeFull();
+  else drawOverlay();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && overlay) closeFull();
+});
+
+let timer = 0;
+window.addEventListener('resize', () => {
+  window.clearTimeout(timer);
+  timer = window.setTimeout(() => {
+    if (overlay) return drawOverlay();
+    if (!last || out.hidden || out.clientWidth === lastWidth) return;
+    renderResult(out, last, gran, metric);
+    lastWidth = out.clientWidth;
+  }, 200);
+});
+
+void run();
+  })
+);
+document.querySelectorAll<HTMLButtonElement>('#seg-donnees button').forEach((b) =>
+  b.addEventListener('click', () => {
+    metric = b.dataset.v as Metric;
+    setPressed('seg-donnees', metric);
+    interface Orientation { lock?: (o: string) => Promise<void>; unlock?: () => void }
+const orientation = (): Orientation => screen.orientation as unknown as Orientation;
+let overlay: HTMLElement | null = null;
+
+function drawOverlay(): void {
+  if (!overlay || !last) return;
+  const box = overlay.querySelector<HTMLElement>('.plein-chart')!;
+  box.innerHTML = chartSvg(last, gran, metric, Math.max(280, box.clientWidth), Math.max(200, box.clientHeight));
+  overlay.querySelector<HTMLElement>('.hint')!.hidden = window.innerWidth >= window.innerHeight;
+}
+
+function closeFull(): void {
+  if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+  try { orientation().unlock?.(); } catch { /* non pris en charge */ }
+  overlay?.remove();
+  overlay = null;
+}
+
+async function openFull(): Promise<void> {
+  if (!last || overlay) return;
+  overlay = document.createElement('div');
+  overlay.className = 'plein';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-label', 'Graphique en grand');
+  overlay.innerHTML =
+    `<div class="plein-bar"><div class="legend">${legendHtml(last, metric)}</div><button type="button" class="fermer">Fermer</button></div>` +
+    '<p class="hint" hidden>Tourne ton téléphone en mode paysage pour agrandir le graphique.</p>' +
+    '<div class="plein-chart"></div>';
+  document.body.append(overlay);
+  overlay.querySelector('.fermer')!.addEventListener('click', closeFull);
+  drawOverlay();
+  // Plein écran et verrouillage en paysage : pris en charge surtout sur Android.
+  try { await overlay.requestFullscreen?.(); } catch { /* refusé ou absent */ }
+  try { await orientation().lock?.('landscape'); } catch { /* iOS : rotation manuelle */ }
+  drawOverlay();
+}
+
+out.addEventListener('click', (e) => {
+  if ((e.target as HTMLElement).closest('#agrandir')) void openFull();
+});
+document.addEventListener('fullscreenchange', () => {
+  if (overlay && !document.fullscreenElement) closeFull();
+  else drawOverlay();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && overlay) closeFull();
+});
+
+let timer = 0;
+window.addEventListener('resize', () => {
+  window.clearTimeout(timer);
+  timer = window.setTimeout(() => {
+    if (overlay) return drawOverlay();
+    if (!last || out.hidden || out.clientWidth === lastWidth) return;
+    renderResult(out, last, gran, metric);
+    lastWidth = out.clientWidth;
+  }, 200);
+});
+
+void run();
   })
 );
 goBtn.addEventListener('click', () => void run());
+
+interface Orientation { lock?: (o: string) => Promise<void>; unlock?: () => void }
+const orientation = (): Orientation => screen.orientation as unknown as Orientation;
+let overlay: HTMLElement | null = null;
+
+function drawOverlay(): void {
+  if (!overlay || !last) return;
+  const box = overlay.querySelector<HTMLElement>('.plein-chart')!;
+  box.innerHTML = chartSvg(last, gran, metric, Math.max(280, box.clientWidth), Math.max(200, box.clientHeight));
+  overlay.querySelector<HTMLElement>('.hint')!.hidden = window.innerWidth >= window.innerHeight;
+}
+
+function closeFull(): void {
+  if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+  try { orientation().unlock?.(); } catch { /* non pris en charge */ }
+  overlay?.remove();
+  overlay = null;
+}
+
+async function openFull(): Promise<void> {
+  if (!last || overlay) return;
+  overlay = document.createElement('div');
+  overlay.className = 'plein';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-label', 'Graphique en grand');
+  overlay.innerHTML =
+    `<div class="plein-bar"><div class="legend">${legendHtml(last, metric)}</div><button type="button" class="fermer">Fermer</button></div>` +
+    '<p class="hint" hidden>Tourne ton téléphone en mode paysage pour agrandir le graphique.</p>' +
+    '<div class="plein-chart"></div>';
+  document.body.append(overlay);
+  overlay.querySelector('.fermer')!.addEventListener('click', closeFull);
+  drawOverlay();
+  // Plein écran et verrouillage en paysage : pris en charge surtout sur Android.
+  try { await overlay.requestFullscreen?.(); } catch { /* refusé ou absent */ }
+  try { await orientation().lock?.('landscape'); } catch { /* iOS : rotation manuelle */ }
+  drawOverlay();
+}
+
+out.addEventListener('click', (e) => {
+  if ((e.target as HTMLElement).closest('#agrandir')) void openFull();
+});
+document.addEventListener('fullscreenchange', () => {
+  if (overlay && !document.fullscreenElement) closeFull();
+  else drawOverlay();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && overlay) closeFull();
+});
+
+let timer = 0;
+window.addEventListener('resize', () => {
+  window.clearTimeout(timer);
+  timer = window.setTimeout(() => {
+    if (overlay) return drawOverlay();
+    if (!last || out.hidden || out.clientWidth === lastWidth) return;
+    renderResult(out, last, gran, metric);
+    lastWidth = out.clientWidth;
+  }, 200);
+});
 
 void run();
