@@ -13,7 +13,7 @@ export default defineConfig({
       manifest: {
         name: 'Stat Météo',
         short_name: 'Stat Météo',
-        description: 'Statistiques météo — application en construction.',
+        description: 'Températures mini et maxi par jour, semaine et mois.',
         lang: 'fr',
         start_url: base,
         scope: base,
